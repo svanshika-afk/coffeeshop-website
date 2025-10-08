@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gully Beans - Artisanal Coffee & Bites</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display & Lato -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Custom CSS & Tailwind Directives -->
+    <style>
+        body {
+            font-family: 'Lato', sans-serif;
+            background-color: #F8F5F2; /* Soft beige background */
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Custom animation for page content fade-in */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .content-fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        /* Pseudo-selectors for enhanced UI */
+        .nav-link::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 2px;
+            background: #6B4F4B; /* Coffee brown */
+            transition: width .3s;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        /* Styling for the canvas container */
+        #steam-canvas {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Make canvas non-interactive */
+            opacity: 0.1;
+        }
+
+        /* Modal styles */
+        .modal-backdrop {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+
+        /* Custom button style with pseudo-selector */
+        .btn-custom {
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+            transition: color 0.4s ease-in-out;
+        }
+
+        .btn-custom::before {
+            content: "";
+            position: absolute;
+            z-index: -1;
+            background: #A07671; /* Lighter brown for hover */
+            height: 150px;
+            width: 250px;
+            border-radius: 50%;
+            top: 100%;
+            left: 100%;
+            transition: all 0.7s;
+        }
+
+        .btn-custom:hover {
+            color: white;
+        }
+
+        .btn-custom:hover::before {
+            top: -30px;
+            left: -30px;
+        }
+        
+        /* Accordion Menu Styles */
+        .accordion-header {
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .accordion-header .accordion-icon {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .accordion-header.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+
+        /* Responsive styles using media queries for navigation */
+        @media (max-width: 768px) {
+            #nav-links {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background-color: #E4DCD5; /* Lighter background for dropdown */
+                border-bottom: 2px solid #6B4F4B;
+                overflow: hidden;
+                max-height: 0;
+                transition: max-height 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            }
+            #nav-links.open {
+                max-height: 500px; /* Arbitrary large value */
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Header & Navigation -->
+    <header class="bg-[#E4DCD5] sticky top-0 z-50 shadow-md">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center relative">
+            <a href="#home" class="flex items-center space-x-2 page-link">
+                <!-- SVG Logo -->
+                <svg class="h-10 w-10 text-[#6B4F4B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+                    <path d="M2 8h14v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+                    <path d="M6 1v3m4-3v3m4-3v3"></path>
+                </svg>
+                <span class="text-2xl font-bold text-[#6B4F4B]">Gully Beans</span>
+            </a>
+            
+            <!-- Mobile Menu Button -->
+            <div class="md:hidden">
+                <button id="mobile-menu-button" class="text-[#6B4F4B] focus:outline-none">
+                    <i class="fas fa-bars fa-2x"></i>
+                </button>
+            </div>
+            
+            <!-- Navigation Links -->
+            <div id="nav-links" class="md:flex md:items-center md:space-x-8">
+                <a href="#home" class="nav-link block text-lg mt-4 md:mt-0 px-4 py-2 text-gray-700 hover:text-[#6B4F4B] page-link">Home</a>
+                <a href="#menu" class="nav-link block text-lg mt-4 md:mt-0 px-4 py-2 text-gray-700 hover:text-[#6B4F4B] page-link">Menu</a>
+                <a href="#contact" class="nav-link block text-lg mt-4 md:mt-0 px-4 py-2 text-gray-700 hover:text-[#6B4F4B] page-link">Contact</a>
+                <div id="cart-icon" class="relative cursor-pointer text-gray-700 hover:text-[#6B4F4B] mt-4 md:mt-0 px-4 py-2">
+                    <i class="fas fa-shopping-cart fa-lg"></i>
+                    <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main>
+        <!-- Page Sections -->
+        <section id="home" class="page min-h-screen flex items-center justify-center relative overflow-hidden content-fade-in">
+             <!-- Canvas for Steam Animation -->
+            <canvas id="steam-canvas"></canvas>
+            <div class="container mx-auto px-6 text-center">
+                <h1 class="text-5xl md:text-7xl font-bold text-gray-800 leading-tight">Crafting Moments, One Cup at a Time.</h1>
+                <p class="mt-4 text-xl text-gray-600 max-w-2xl mx-auto">Welcome to Gully Beans, where every bean tells a story and every sip is an experience.</p>
+                <button id="open-modal-btn" class="mt-8 px-8 py-4 bg-[#6B4F4B] text-white font-bold rounded-full shadow-lg hover:bg-[#5a403a] transition-colors duration-300 btn-custom">
+                    Get Our Weekly Offer!
+                </button>
+            </div>
+        </section>
+
+        <section id="menu" class="page hidden py-20 bg-white content-fade-in">
+            <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-12">Our Menu</h2>
+                <div class="max-w-4xl mx-auto space-y-4">
+                    
+                    <!-- Accordion Item 1: Coffees -->
+                    <div class="border rounded-lg overflow-hidden">
+                        <div class="accordion-header bg-[#E4DCD5] p-5 flex justify-between items-center">
+                            <h3 class="text-2xl font-bold">Artisanal Coffees</h3>
+                            <i class="fas fa-chevron-down accordion-icon"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <!-- Menu Item: Espresso -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Espresso</h4>
+                                    <p class="text-gray-600 mb-3">A rich, concentrated coffee shot with a layer of crema.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹70</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf01" data-name="Espresso" data-price="70">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Americano -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Americano</h4>
+                                    <p class="text-gray-600 mb-3">Espresso with hot water for a smooth, rich taste.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹85</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf02" data-name="Americano" data-price="85">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Cappuccino -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Cappuccino</h4>
+                                    <p class="text-gray-600 mb-3">Espresso, steamed milk, and a thick layer of foam.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹120</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf03" data-name="Cappuccino" data-price="120">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Caffe Latte -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Caffe Latte</h4>
+                                    <p class="text-gray-600 mb-3">A creamy option with espresso and steamed milk.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹120</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf04" data-name="Caffe Latte" data-price="120">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Caffe Mocha -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Caffe Mocha</h4>
+                                    <p class="text-gray-600 mb-3">Rich espresso and chocolate with steamed milk.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹240</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf05" data-name="Caffe Mocha" data-price="240">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Jaggery Cappuccino -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Jaggery Cappuccino</h4>
+                                    <p class="text-gray-600 mb-3">Classic cappuccino sweetened with earthy jaggery.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹250</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf06" data-name="Jaggery Cappuccino" data-price="250">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Masala Spiced Mocha -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Masala Spiced Mocha</h4>
+                                    <p class="text-gray-600 mb-3">A bold mocha infused with masala chai spices.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹280</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf07" data-name="Masala Spiced Mocha" data-price="280">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Rose & Pistachio Iced Latte -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Rose & Pistachio Iced Latte</h4>
+                                    <p class="text-gray-600 mb-3">Iced latte with delicate rose & pistachio flavors.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹260</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf08" data-name="Rose & Pistachio Iced Latte" data-price="260">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item: Signature Cold Brew -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Signature Cold Brew</h4>
+                                    <p class="text-gray-600 mb-3">Smooth coffee, slow-steeped in cold water.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹160</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cf09" data-name="Signature Cold Brew" data-price="160">Add</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Accordion Item 2: Delectable Bites -->
+                    <div class="border rounded-lg overflow-hidden">
+                        <div class="accordion-header bg-[#E4DCD5] p-5 flex justify-between items-center">
+                            <h3 class="text-2xl font-bold">Delectable Bites</h3>
+                            <i class="fas fa-chevron-down accordion-icon"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                                 <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Samosa Croissant</h4>
+                                    <p class="text-gray-600 mb-3">A flaky croissant with a savory filling of spiced potatoes and peas.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹200</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="db01" data-name="Samosa Croissant" data-price="200">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Paneer Tikka Bruschetta</h4>
+                                    <p class="text-gray-600 mb-3">Toasted sourdough topped with smoky, tandoori-spiced paneer tikka.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹280</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="db02" data-name="Paneer Tikka Bruschetta" data-price="280">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Vada Pav Sliders</h4>
+                                    <p class="text-gray-600 mb-3">Mini spicy potato fritters in soft brioche buns with garlic chutney.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹180</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="db03" data-name="Vada Pav Sliders" data-price="180">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Gobi Manchurian Buns</h4>
+                                    <p class="text-gray-600 mb-3">Steamed bao buns filled with tangy and spicy Gobi Manchurian.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹220</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="db04" data-name="Gobi Manchurian Buns" data-price="220">Add</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Accordion Item 3: Decadent Desserts -->
+                    <div class="border rounded-lg overflow-hidden">
+                        <div class="accordion-header bg-[#E4DCD5] p-5 flex justify-between items-center">
+                            <h3 class="text-2xl font-bold">Decadent Desserts</h3>
+                            <i class="fas fa-chevron-down accordion-icon"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                                 <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Gulab Jamun Cheesecake</h4>
+                                    <p class="text-gray-600 mb-3">Creamy cheesecake with soft, syrup-soaked gulab jamuns nestled inside.</p>
+                                    <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹350</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="ds01" data-name="Gulab Jamun Cheesecake" data-price="350">Add</button>
+                                    </div>
+                                </div>
+                                 <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Holige Crêpes</h4>
+                                    <p class="text-gray-600 mb-3">Delicate crêpes filled with sweet lentil & jaggery, drizzled with ghee.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹300</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="ds02" data-name="Holige Crêpes" data-price="300">Add</button>
+                                    </div>
+                                </div>
+                                 <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Filter Coffee Tiramisu</h4>
+                                    <p class="text-gray-600 mb-3">Classic Tiramisu reimagined with strong South Indian filter coffee.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹320</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="ds03" data-name="Filter Coffee Tiramisu" data-price="320">Add</button>
+                                    </div>
+                                </div>
+                                 <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Masala Chai Panna Cotta</h4>
+                                    <p class="text-gray-600 mb-3">A silky cream pudding infused with warm spices of cardamom & cinnamon.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹280</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="ds04" data-name="Masala Chai Panna Cotta" data-price="280">Add</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Accordion Item 4: Coolers -->
+                    <div class="border rounded-lg overflow-hidden">
+                        <div class="accordion-header bg-[#E4DCD5] p-5 flex justify-between items-center">
+                            <h3 class="text-2xl font-bold">Refreshing Coolers</h3>
+                            <i class="fas fa-chevron-down accordion-icon"></i>
+                        </div>
+                        <div class="accordion-content">
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
+                                <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Aam Panna Cooler</h4>
+                                    <p class="text-gray-600 mb-3">A tangy and sweet summer drink made from raw green mangoes.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹180</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cl01" data-name="Aam Panna Cooler" data-price="180">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Jaljeera Mojito</h4>
+                                    <p class="text-gray-600 mb-3">A zesty fusion of mint, lime, and tangy jaljeera spices. Non-alcoholic.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹220</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cl02" data-name="Jaljeera Mojito" data-price="220">Add</button>
+                                    </div>
+                                </div>
+                                <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Spiced Buttermilk (Chaas)</h4>
+                                    <p class="text-gray-600 mb-3">A traditional cooling drink with herbs and spices like cumin and ginger.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹150</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cl03" data-name="Spiced Buttermilk (Chaas)" data-price="150">Add</button>
+                                    </div>
+                                </div>
+                                 <!-- Menu Item -->
+                                <div class="bg-[#F8F5F2] p-4 rounded-lg shadow-sm">
+                                    <h4 class="text-xl font-bold mb-2">Hibiscus Iced Tea</h4>
+                                    <p class="text-gray-600 mb-3">A vibrant and refreshing iced tea with a tart, cranberry-like flavor.</p>
+                                     <div class="flex justify-between items-center mt-3">
+                                        <span class="text-lg font-bold text-[#6B4F4B]">₹190</span>
+                                        <button class="add-to-cart-btn bg-[#6B4F4B] text-white px-4 py-1 rounded-full text-sm hover:bg-[#5a403a] transition-colors" data-id="cl04" data-name="Hibiscus Iced Tea" data-price="190">Add</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="page hidden py-20 content-fade-in">
+            <div class="container mx-auto px-6">
+                <h2 class="text-4xl font-bold text-center mb-12">Get In Touch</h2>
+                <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 bg-white p-8 rounded-lg shadow-lg">
+                    <!-- Contact Info -->
+                    <div>
+                        <h3 class="text-2xl font-bold mb-4">Visit Us</h3>
+                        <p class="text-lg text-gray-600 mb-2"><i class="fas fa-map-marker-alt w-6 text-[#6B4F4B]"></i> No. 34, 7th Main Road, Indiranagar, Bengaluru, Karnataka 560038 </p>
+                        <p class="text-lg text-gray-600 mb-2"><i class="fas fa-phone w-6 text-[#6B4F4B]"></i> (080) 4123 5678</p>
+                        <p class="text-lg text-gray-600 mb-6"><i class="fas fa-envelope w-6 text-[#6B4F4B]"></i> contact@gullybeans.com</p>
+                        <h3 class="text-2xl font-bold mb-4">Hours</h3>
+                        <p class="text-lg text-gray-600">Mon - Fri: 8:00 AM - 10:00 PM</p>
+                        <p class="text-lg text-gray-600">Sat - Sun: 9:00 AM - 11:00 PM</p>
+                    </div>
+                    <!-- Contact Form -->
+                    <form>
+                        <div class="mb-4">
+                            <label for="name" class="block text-gray-700 text-sm font-bold mb-2">Name</label>
+                            <input type="text" id="name" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:ring-2 focus:ring-[#6B4F4B]" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="email" class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                            <input type="email" id="email" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:ring-2 focus:ring-[#6B4F4B]" required>
+                        </div>
+                        <div class="mb-6">
+                            <label for="message" class="block text-gray-700 text-sm font-bold mb-2">Message</label>
+                            <textarea id="message" rows="5" class="shadow appearance-none border rounded-lg w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:shadow-outline focus:ring-2 focus:ring-[#6B4F4B]" required></textarea>
+                        </div>
+                        <button type="submit" class="w-full px-6 py-3 bg-[#6B4F4B] text-white font-bold rounded-full shadow-lg hover:bg-[#5a403a] transition-colors duration-300 btn-custom">
+                            Send Message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-[#E4DCD5] py-8">
+        <div class="container mx-auto px-6 text-center text-gray-600">
+            <div class="flex justify-center space-x-6 mb-4">
+                <a href="#" class="text-gray-600 hover:text-[#6B4F4B]"><i class="fab fa-facebook-f fa-2x"></i></a>
+                <a href="#" class="text-gray-600 hover:text-[#6B4F4B]"><i class="fab fa-instagram fa-2x"></i></a>
+                <a href="#" class="text-gray-600 hover:text-[#6B4F4B]"><i class="fab fa-twitter fa-2x"></i></a>
+            </div>
+            <p>&copy; 2024 Gully Beans. All Rights Reserved.</p>
+        </div>
+    </footer>
+    
+    <!-- Offer Modal -->
+    <div id="offer-modal" class="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden opacity-0 z-50">
+        <div class="modal-content bg-white w-full max-w-md p-8 rounded-lg shadow-2xl transform scale-95">
+            <h3 class="text-3xl font-bold text-center mb-4">Join Our Coffee Club!</h3>
+            <p class="text-center text-gray-600 mb-6">Sign up for our newsletter and get a 15% discount on your next order, plus weekly offers and news.</p>
+            <form>
+                <input type="email" placeholder="Enter your email" class="w-full p-3 mb-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6B4F4B]">
+                <button type="submit" class="w-full p-3 bg-[#6B4F4B] text-white font-bold rounded-lg hover:bg-[#5a403a] transition-colors">Subscribe</button>
+            </form>
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Shopping Cart Modal -->
+    <div id="cart-modal" class="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden opacity-0 z-50">
+        <div class="modal-content bg-white w-full max-w-lg p-8 rounded-lg shadow-2xl transform scale-95">
+            <h3 class="text-3xl font-bold text-center mb-6">Your Order</h3>
+            <div id="cart-items-container" class="my-4 space-y-4 max-h-96 overflow-y-auto">
+                <!-- Cart items will be injected here by JS -->
+                 <p id="cart-empty-msg" class="text-center text-gray-500">Your cart is empty.</p>
+            </div>
+            <div id="cart-summary" class="border-t-2 border-dashed pt-4 mt-4 text-right">
+                <p class="text-2xl font-bold">Total: <span id="cart-total" class="text-[#6B4F4B]">₹0</span></p>
+            </div>
+            <div class="mt-6 flex justify-between items-center">
+                <button id="clear-cart-btn" class="text-gray-500 hover:text-red-600 font-semibold">Clear Cart</button>
+                <button id="place-order-btn" class="px-8 py-3 bg-[#6B4F4B] text-white font-bold rounded-full shadow-lg hover:bg-[#5a403a] transition-colors disabled:bg-gray-400">Place Order</button>
+            </div>
+            <button id="close-cart-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800">
+                <i class="fas fa-times fa-lg"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Order Confirmation Modal -->
+    <div id="confirmation-modal" class="modal-backdrop fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden opacity-0 z-50">
+        <div class="modal-content bg-white w-full max-w-md p-8 rounded-lg shadow-2xl text-center transform scale-95">
+             <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+            <h3 class="text-3xl font-bold mb-4">Order Placed!</h3>
+            <p class="text-gray-600">Thank you for your order. We're getting it ready for you!</p>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            let cart = [];
+
+            // --- Element Selectors ---
+            const pageLinks = document.querySelectorAll('.page-link');
+            const pages = document.querySelectorAll('.page');
+            const navLinksContainer = document.getElementById('nav-links');
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            
+            // Offer Modal Elements
+            const offerModal = document.getElementById('offer-modal');
+            const openOfferModalBtn = document.getElementById('open-modal-btn');
+            const closeOfferModalBtn = document.getElementById('close-modal-btn');
+
+            // Cart Elements
+            const cartIcon = document.getElementById('cart-icon');
+            const cartBadge = document.getElementById('cart-badge');
+            const cartModal = document.getElementById('cart-modal');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const cartItemsContainer = document.getElementById('cart-items-container');
+            const cartEmptyMsg = document.getElementById('cart-empty-msg');
+            const cartTotalEl = document.getElementById('cart-total');
+            const placeOrderBtn = document.getElementById('place-order-btn');
+            const clearCartBtn = document.getElementById('clear-cart-btn');
+            const confirmationModal = document.getElementById('confirmation-modal');
+
+            // --- SPA Navigation ---
+            function showPage(targetId) {
+                pages.forEach(page => {
+                    page.classList.toggle('hidden', page.id !== targetId);
+                    page.classList.toggle('content-fade-in', page.id === targetId);
+                });
+                window.scrollTo(0, 0);
+            }
+
+            pageLinks.forEach(link => {
+                link.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+                    showPage(targetId);
+                    if (navLinksContainer.classList.contains('open')) {
+                        navLinksContainer.classList.remove('open');
+                    }
+                });
+            });
+
+            const initialPage = window.location.hash ? window.location.hash.substring(1) : 'home';
+            showPage(initialPage);
+            mobileMenuButton.addEventListener('click', () => navLinksContainer.classList.toggle('open'));
+            
+            // --- Generic Modal Logic ---
+            const setupModal = (modal, openBtn, closeBtn) => {
+                const open = () => {
+                    modal.classList.remove('hidden');
+                    setTimeout(() => {
+                        modal.classList.remove('opacity-0');
+                        modal.querySelector('.modal-content').classList.remove('scale-95');
+                    }, 10);
+                };
+                const close = () => {
+                    modal.classList.add('opacity-0');
+                    modal.querySelector('.modal-content').classList.add('scale-95');
+                    setTimeout(() => modal.classList.add('hidden'), 300);
+                };
+
+                if(openBtn) openBtn.addEventListener('click', open);
+                if(closeBtn) closeBtn.addEventListener('click', close);
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) close();
+                });
+                return { open, close };
+            };
+
+            const offerModalControls = setupModal(offerModal, openOfferModalBtn, closeOfferModalBtn);
+            const cartModalControls = setupModal(cartModal, cartIcon, closeCartBtn);
+            const confirmationModalControls = setupModal(confirmationModal, null, null);
+
+            // --- Accordion Menu Logic ---
+            document.querySelectorAll('.accordion-header').forEach(header => {
+                header.addEventListener('click', function() {
+                    this.classList.toggle('active');
+                    const content = this.nextElementSibling;
+                    content.style.maxHeight = content.style.maxHeight ? null : content.scrollHeight + "px";
+                });
+            });
+
+            // --- Cart Logic ---
+            function addToCart(id, name, price) {
+                const existingItem = cart.find(item => item.id === id);
+                if (existingItem) {
+                    existingItem.quantity++;
+                } else {
+                    cart.push({ id, name, price, quantity: 1 });
+                }
+                updateCartDisplay();
+            }
+
+            function updateCartQuantity(id, newQuantity) {
+                const itemInCart = cart.find(item => item.id === id);
+                if (itemInCart) {
+                    if (newQuantity <= 0) {
+                        cart = cart.filter(item => item.id !== id);
+                    } else {
+                        itemInCart.quantity = newQuantity;
+                    }
+                }
+                updateCartDisplay();
+            }
+
+            function updateCartDisplay() {
+                cartItemsContainer.innerHTML = ''; // Clear previous items
+                let total = 0;
+                let itemCount = 0;
+
+                if (cart.length === 0) {
+                    cartItemsContainer.appendChild(cartEmptyMsg);
+                    cartEmptyMsg.classList.remove('hidden');
+                    placeOrderBtn.disabled = true;
+
+                } else {
+                    cartEmptyMsg.classList.add('hidden');
+                    placeOrderBtn.disabled = false;
+                    cart.forEach(item => {
+                        const itemTotal = item.price * item.quantity;
+                        total += itemTotal;
+                        itemCount += item.quantity;
+
+                        const itemEl = document.createElement('div');
+                        itemEl.className = 'flex justify-between items-center text-sm';
+                        itemEl.innerHTML = `
+                            <div>
+                                <p class="font-bold">${item.name}</p>
+                                <p class="text-gray-600">₹${item.price}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button class="quantity-btn w-6 h-6 bg-gray-200 rounded-full" data-id="${item.id}" data-change="-1">-</button>
+                                <span>${item.quantity}</span>
+                                <button class="quantity-btn w-6 h-6 bg-gray-200 rounded-full" data-id="${item.id}" data-change="1">+</button>
+                                <span class="font-bold w-16 text-right">₹${itemTotal}</span>
+                            </div>
+                        `;
+                        cartItemsContainer.appendChild(itemEl);
+                    });
+                }
+                
+                cartTotalEl.innerText = `₹${total}`;
+                cartBadge.innerText = itemCount;
+                cartBadge.classList.toggle('hidden', itemCount === 0);
+            }
+
+            function clearCart() {
+                cart = [];
+                updateCartDisplay();
+            }
+
+            // --- Event Listeners for Cart ---
+            document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const { id, name, price } = button.dataset;
+                    addToCart(id, name, parseFloat(price));
+                });
+            });
+
+            cartItemsContainer.addEventListener('click', e => {
+                if (e.target.classList.contains('quantity-btn')) {
+                    const { id, change } = e.target.dataset;
+                    const item = cart.find(i => i.id === id);
+                    if (item) {
+                        updateCartQuantity(id, item.quantity + parseInt(change));
+                    }
+                }
+            });
+
+            clearCartBtn.addEventListener('click', clearCart);
+
+            placeOrderBtn.addEventListener('click', () => {
+                cartModalControls.close();
+                confirmationModalControls.open();
+                clearCart();
+                setTimeout(() => confirmationModalControls.close(), 2500);
+            });
+            
+            // --- Canvas Animation ---
+            const canvas = document.getElementById('steam-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            
+            function resizeCanvas() {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            }
+            
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = canvas.height + Math.random() * 50;
+                    this.radius = Math.random() * 1.5 + 0.5;
+                    this.speedY = Math.random() * 2 + 0.5;
+                    this.speedX = (Math.random() - 0.5) * 0.5;
+                }
+                update() {
+                    this.y -= this.speedY;
+                    this.x += this.speedX;
+                    if (this.y < -10) {
+                        this.y = canvas.height + 10;
+                        this.x = Math.random() * canvas.width;
+                    }
+                }
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fill();
+                }
+            }
+            
+            function initParticles() {
+                particles = [];
+                const numberOfParticles = canvas.width / 15;
+                for (let i = 0; i < numberOfParticles; i++) {
+                    particles.push(new Particle());
+                }
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (const particle of particles) {
+                    particle.update();
+                    particle.draw();
+                }
+                requestAnimationFrame(animate);
+            }
+            
+            resizeCanvas();
+            initParticles();
+            animate();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+            
+            // Initial UI update
+            updateCartDisplay();
+        });
+    </script>
+</body>
+</html>
+
